@@ -1,0 +1,8 @@
+build/
+DerivedData/
+xcuserdata/
+*.ipa
+*.xcarchive
+*.mobileprovision
+*.p12
+.DS_Store

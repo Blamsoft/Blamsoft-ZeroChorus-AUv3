@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="32700.99.1234" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" colorMatched="YES" initialViewController="BYZ-38-t0r">
+    <device id="ipad10_9rounded" orientation="portrait" layout="fullscreen" appearance="light"/>
+    <dependencies>
+        <deployment identifier="iOS"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="22684"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <!--Chorus View Controller-->
+        <scene sceneID="tne-QT-ifu">
+            <objects>
+                <viewController id="BYZ-38-t0r" customClass="ChorusViewController" customModule="ZeroFXChorusFramework" sceneMemberID="viewController">
+                    <layoutGuides>
+                        <viewControllerLayoutGuide type="top" id="y3c-jy-aDJ"/>
+                        <viewControllerLayoutGuide type="bottom" id="wfy-db-euE"/>
+                    </layoutGuides>
+                    <view key="view" contentMode="scaleToFill" id="8bC-Xf-vdC">
+                        <rect key="frame" x="0.0" y="0.0" width="820" height="1180"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="Blamsoft.png" translatesAutoresizingMaskIntoConstraints="NO" id="0fj-y7-jik">
+                                <rect key="frame" x="331.5" y="1131" width="157" height="21"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" secondItem="0fj-y7-jik" secondAttribute="height" multiplier="53:7" id="Wxs-oX-MUN"/>
+                                </constraints>
+                            </imageView>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" misplaced="YES" image="ZeroChorusLogo.png" translatesAutoresizingMaskIntoConstraints="NO" id="S7X-hb-Yio">
+                                <rect key="frame" x="218" y="28" width="164" height="15"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" secondItem="S7X-hb-Yio" secondAttribute="height" multiplier="1235:113" id="VTg-Jk-aqW"/>
+                                </constraints>
+                            </imageView>
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="5tb-iM-F3I">
+                                <rect key="frame" x="771" y="569" width="29" height="42"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="81" id="Zqe-jq-IJd"/>
+                                    <constraint firstAttribute="height" constant="39" id="egN-1Y-TyU"/>
+                                    <constraint firstAttribute="height" constant="42" id="sql-Wu-PYA"/>
+                                </constraints>
+                                <variation key="default">
+                                    <mask key="constraints">
+                                        <exclude reference="Zqe-jq-IJd"/>
+                                        <exclude reference="egN-1Y-TyU"/>
+                                    </mask>
+                                </variation>
+                            </view>
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="Iuv-eS-k0D">
+                                <rect key="frame" x="20" y="569" width="29" height="42"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="81" id="Oh1-NX-E4C"/>
+                                    <constraint firstAttribute="height" constant="42" id="yFz-vH-vRK"/>
+                                </constraints>
+                                <variation key="default">
+                                    <mask key="constraints">
+                                        <exclude reference="Oh1-NX-E4C"/>
+                                    </mask>
+                                </variation>
+                            </view>
+                            <view contentMode="scaleToFill" misplaced="YES" translatesAutoresizingMaskIntoConstraints="NO" id="oTg-H9-gQC" customClass="BWCircularSlider" customModule="ZeroFXChorusFramework">
+                                <rect key="frame" x="351" y="216.5" width="104.5" height="167"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="125" id="2LN-a3-Teq"/>
+                                    <constraint firstAttribute="width" secondItem="oTg-H9-gQC" secondAttribute="height" multiplier="1:1.6" id="IDK-eC-3kk"/>
+                                    <constraint firstAttribute="width" secondItem="oTg-H9-gQC" secondAttribute="height" multiplier="1:1.6" id="ogV-oh-8OQ"/>
+                                </constraints>
+                                <userDefinedRuntimeAttributes>
+                                    <userDefinedRuntimeAttribute type="number" keyPath="knobValue">
+                                        <real key="value" value="0.25"/>
+                                    </userDefinedRuntimeAttribute>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="labelText" value="Feedback"/>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="unitsText" value="%"/>
+                                    <userDefinedRuntimeAttribute type="boolean" keyPath="zeroCenter" value="YES"/>
+                                </userDefinedRuntimeAttributes>
+                                <variation key="default">
+                                    <mask key="constraints">
+                                        <exclude reference="2LN-a3-Teq"/>
+                                    </mask>
+                                </variation>
+                                <connections>
+                                    <action selector="feedbackSliderChanged:" destination="BYZ-38-t0r" eventType="editingChanged" id="m7i-ps-McF"/>
+                                    <action selector="feedbackSliderDidBegin:" destination="BYZ-38-t0r" eventType="editingDidBegin" id="swD-6U-j1E"/>
+                                    <action selector="feedbackSliderDidEnd:" destination="BYZ-38-t0r" eventType="editingDidEnd" id="nOQ-fS-JsS"/>
+                                </connections>
+                            </view>
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="G0L-wd-8Aq" customClass="BWCircularSlider" customModule="ZeroFXChorusFramework">
+                                <rect key="frame" x="338" y="474.5" width="144" height="231"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" secondItem="G0L-wd-8Aq" secondAttribute="height" multiplier="1:1.6" id="OQf-re-vpd"/>
+                                    <constraint firstAttribute="width" constant="125" id="RXN-Az-ulO"/>
+                                    <constraint firstAttribute="width" secondItem="G0L-wd-8Aq" secondAttribute="height" multiplier="1:1.6" id="jn8-tY-nCk"/>
+                                    <constraint firstAttribute="width" secondItem="G0L-wd-8Aq" secondAttribute="height" multiplier="1:1.6" id="oWv-se-0Yi"/>
+                                </constraints>
+                                <userDefinedRuntimeAttributes>
+                                    <userDefinedRuntimeAttribute type="number" keyPath="knobValue">
+                                        <real key="value" value="0.5"/>
+                                    </userDefinedRuntimeAttribute>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="labelText" value="Depth"/>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="unitsText" value="%"/>
+                                </userDefinedRuntimeAttributes>
+                                <variation key="default">
+                                    <mask key="constraints">
+                                        <exclude reference="RXN-Az-ulO"/>
+                                    </mask>
+                                </variation>
+                                <connections>
+                                    <action selector="depthSliderChanged:" destination="BYZ-38-t0r" eventType="editingChanged" id="z2z-9R-Eh5"/>
+                                    <action selector="depthSliderDidBegin:" destination="BYZ-38-t0r" eventType="editingDidBegin" id="QLF-Cg-V40"/>
+                                    <action selector="depthSliderDidEnd:" destination="BYZ-38-t0r" eventType="editingDidEnd" id="GBt-FD-U58"/>
+                                </connections>
+                            </view>
+                            <view contentMode="scaleToFill" misplaced="YES" translatesAutoresizingMaskIntoConstraints="NO" id="cgd-bs-4HI" customClass="BWCircularSlider" customModule="ZeroFXChorusFramework">
+                                <rect key="frame" x="144" y="217.5" width="103.5" height="165"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" secondItem="cgd-bs-4HI" secondAttribute="height" multiplier="1:1.6" id="AGe-jo-jHF"/>
+                                    <constraint firstAttribute="width" secondItem="cgd-bs-4HI" secondAttribute="height" multiplier="1:1.6" id="Gea-LV-bcU"/>
+                                    <constraint firstAttribute="width" secondItem="cgd-bs-4HI" secondAttribute="height" multiplier="1:1.6" id="e39-za-edH"/>
+                                    <constraint firstAttribute="width" constant="125" id="vhf-EK-CDw"/>
+                                    <constraint firstAttribute="width" secondItem="cgd-bs-4HI" secondAttribute="height" multiplier="1:1.6" id="yCW-pY-ipD"/>
+                                </constraints>
+                                <userDefinedRuntimeAttributes>
+                                    <userDefinedRuntimeAttribute type="number" keyPath="knobValue">
+                                        <real key="value" value="0.20000000000000001"/>
+                                    </userDefinedRuntimeAttribute>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="labelText" value="Rate"/>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="unitsText" value="Hz"/>
+                                </userDefinedRuntimeAttributes>
+                                <variation key="default">
+                                    <mask key="constraints">
+                                        <exclude reference="vhf-EK-CDw"/>
+                                    </mask>
+                                </variation>
+                                <connections>
+                                    <action selector="rateSliderChanged:" destination="BYZ-38-t0r" eventType="editingChanged" id="SLp-YH-Fp4"/>
+                                    <action selector="rateSliderDidBegin:" destination="BYZ-38-t0r" eventType="editingDidBegin" id="GsZ-rn-jhu"/>
+                                    <action selector="rateSliderDidEnd:" destination="BYZ-38-t0r" eventType="editingDidEnd" id="B0j-4P-Mc1"/>
+                                </connections>
+                            </view>
+                            <view contentMode="scaleToFill" misplaced="YES" translatesAutoresizingMaskIntoConstraints="NO" id="dJH-F0-gPY" customClass="BWCircularSlider" customModule="ZeroFXChorusFramework">
+                                <rect key="frame" x="41" y="217.5" width="103.5" height="165"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" secondItem="dJH-F0-gPY" secondAttribute="height" multiplier="1:1.6" id="58s-PE-hRZ"/>
+                                    <constraint firstAttribute="width" constant="125" id="MAo-f9-lJo"/>
+                                    <constraint firstAttribute="width" secondItem="dJH-F0-gPY" secondAttribute="height" multiplier="1:1.6" id="Qac-B8-6Ll"/>
+                                    <constraint firstAttribute="width" secondItem="dJH-F0-gPY" secondAttribute="height" multiplier="1:1.6" id="jcP-YJ-XnQ"/>
+                                    <constraint firstAttribute="width" secondItem="dJH-F0-gPY" secondAttribute="height" multiplier="1:1.6" id="kLE-p4-OEt"/>
+                                    <constraint firstAttribute="width" secondItem="dJH-F0-gPY" secondAttribute="height" multiplier="1:1.6" id="sQh-b5-MIL"/>
+                                    <constraint firstAttribute="width" secondItem="dJH-F0-gPY" secondAttribute="height" multiplier="1:1.6" id="uNZ-ZZ-tHl"/>
+                                </constraints>
+                                <userDefinedRuntimeAttributes>
+                                    <userDefinedRuntimeAttribute type="number" keyPath="knobValue">
+                                        <real key="value" value="0.10000000000000001"/>
+                                    </userDefinedRuntimeAttribute>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="labelText" value="Delay"/>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="unitsText" value="ms"/>
+                                </userDefinedRuntimeAttributes>
+                                <variation key="default">
+                                    <mask key="constraints">
+                                        <exclude reference="MAo-f9-lJo"/>
+                                    </mask>
+                                </variation>
+                                <connections>
+                                    <action selector="delaySliderChanged:" destination="BYZ-38-t0r" eventType="editingChanged" id="h3M-9M-UsO"/>
+                                    <action selector="delaySliderDidBegin:" destination="BYZ-38-t0r" eventType="editingDidBegin" id="Hyi-CE-XVO"/>
+                                    <action selector="delaySliderDidEnd:" destination="BYZ-38-t0r" eventType="editingDidEnd" id="gLA-3y-HWY"/>
+                                </connections>
+                            </view>
+                            <view contentMode="scaleToFill" misplaced="YES" translatesAutoresizingMaskIntoConstraints="NO" id="UhP-yh-bb1" customClass="BWCircularSlider" customModule="ZeroFXChorusFramework">
+                                <rect key="frame" x="455.5" y="216.5" width="104" height="167"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" secondItem="UhP-yh-bb1" secondAttribute="height" multiplier="1:1.6" id="xz8-ru-8Xd"/>
+                                    <constraint firstAttribute="width" constant="125" id="z4D-4i-UgK"/>
+                                </constraints>
+                                <userDefinedRuntimeAttributes>
+                                    <userDefinedRuntimeAttribute type="number" keyPath="knobValue">
+                                        <real key="value" value="0.80000000000000004"/>
+                                    </userDefinedRuntimeAttribute>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="unitsText" value="%"/>
+                                </userDefinedRuntimeAttributes>
+                                <variation key="default">
+                                    <mask key="constraints">
+                                        <exclude reference="z4D-4i-UgK"/>
+                                    </mask>
+                                </variation>
+                                <connections>
+                                    <action selector="mixSliderChanged:" destination="BYZ-38-t0r" eventType="editingChanged" id="Qq3-we-pNt"/>
+                                    <action selector="mixSliderDidBegin:" destination="BYZ-38-t0r" eventType="editingDidBegin" id="b7e-JS-pK0"/>
+                                    <action selector="mixSliderDidEnd:" destination="BYZ-38-t0r" eventType="editingDidEnd" id="s9d-KC-hqV"/>
+                                </connections>
+                            </view>
+                        </subviews>
+                        <color key="backgroundColor" red="0.66666668653488159" green="0.66666668653488159" blue="0.66666668653488159" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <constraint firstItem="5tb-iM-F3I" firstAttribute="width" secondItem="dJH-F0-gPY" secondAttribute="width" multiplier="0.2" id="0st-Qg-3wB"/>
+                            <constraint firstItem="G0L-wd-8Aq" firstAttribute="centerY" secondItem="8bC-Xf-vdC" secondAttribute="centerY" id="2fR-FO-CUl"/>
+                            <constraint firstItem="Iuv-eS-k0D" firstAttribute="centerX" secondItem="8bC-Xf-vdC" secondAttribute="centerX" id="7tz-QI-2oI"/>
+                            <constraint firstItem="5tb-iM-F3I" firstAttribute="width" secondItem="UhP-yh-bb1" secondAttribute="width" multiplier="0.5" id="8U0-N0-OPd"/>
+                            <constraint firstAttribute="trailingMargin" secondItem="5tb-iM-F3I" secondAttribute="trailing" id="Cn9-4c-WVr"/>
+                            <constraint firstItem="G0L-wd-8Aq" firstAttribute="leading" secondItem="cgd-bs-4HI" secondAttribute="trailing" id="GbB-Q6-uZ3"/>
+                            <constraint firstItem="5tb-iM-F3I" firstAttribute="leading" secondItem="UhP-yh-bb1" secondAttribute="trailing" id="HGM-f8-Wqh"/>
+                            <constraint firstItem="0fj-y7-jik" firstAttribute="centerX" secondItem="8bC-Xf-vdC" secondAttribute="centerX" id="Hie-lY-mTY"/>
+                            <constraint firstItem="5tb-iM-F3I" firstAttribute="centerY" secondItem="8bC-Xf-vdC" secondAttribute="centerY" id="IbT-kL-JSL"/>
+                            <constraint firstItem="UhP-yh-bb1" firstAttribute="centerX" secondItem="8bC-Xf-vdC" secondAttribute="centerX" id="JQE-kC-gU5"/>
+                            <constraint firstItem="S7X-hb-Yio" firstAttribute="top" secondItem="y3c-jy-aDJ" secondAttribute="bottom" constant="8" symbolic="YES" id="PWr-r3-hJc"/>
+                            <constraint firstItem="UhP-yh-bb1" firstAttribute="leading" secondItem="oTg-H9-gQC" secondAttribute="trailing" id="VfU-Ye-Wfd"/>
+                            <constraint firstItem="0fj-y7-jik" firstAttribute="height" secondItem="G0L-wd-8Aq" secondAttribute="height" multiplier="0.09" id="WQ4-ts-4o5"/>
+                            <constraint firstItem="dJH-F0-gPY" firstAttribute="width" secondItem="Iuv-eS-k0D" secondAttribute="width" multiplier="5" id="XHa-Bl-2wv"/>
+                            <constraint firstItem="UhP-yh-bb1" firstAttribute="centerY" secondItem="8bC-Xf-vdC" secondAttribute="centerY" id="cRR-WY-Hgm"/>
+                            <constraint firstItem="cgd-bs-4HI" firstAttribute="width" secondItem="G0L-wd-8Aq" secondAttribute="width" id="e71-0H-eET"/>
+                            <constraint firstItem="oTg-H9-gQC" firstAttribute="width" secondItem="G0L-wd-8Aq" secondAttribute="width" id="fwx-vQ-e53"/>
+                            <constraint firstItem="S7X-hb-Yio" firstAttribute="height" secondItem="0fj-y7-jik" secondAttribute="height" id="grd-Jx-NC7"/>
+                            <constraint firstItem="cgd-bs-4HI" firstAttribute="leading" secondItem="dJH-F0-gPY" secondAttribute="trailing" id="n4s-m2-aNV"/>
+                            <constraint firstItem="S7X-hb-Yio" firstAttribute="centerX" secondItem="8bC-Xf-vdC" secondAttribute="centerX" id="p9w-wK-ga1"/>
+                            <constraint firstItem="dJH-F0-gPY" firstAttribute="centerY" secondItem="8bC-Xf-vdC" secondAttribute="centerY" id="phH-Gn-ppY"/>
+                            <constraint firstItem="dJH-F0-gPY" firstAttribute="leading" secondItem="Iuv-eS-k0D" secondAttribute="trailing" id="qPM-u7-Okx"/>
+                            <constraint firstItem="wfy-db-euE" firstAttribute="top" secondItem="0fj-y7-jik" secondAttribute="bottom" constant="8" symbolic="YES" id="rCM-Ba-cuD"/>
+                            <constraint firstItem="oTg-H9-gQC" firstAttribute="centerY" secondItem="8bC-Xf-vdC" secondAttribute="centerY" id="s4d-1j-ZlF"/>
+                            <constraint firstItem="S7X-hb-Yio" firstAttribute="height" secondItem="0fj-y7-jik" secondAttribute="height" id="sUe-bM-36N"/>
+                            <constraint firstItem="cgd-bs-4HI" firstAttribute="width" secondItem="dJH-F0-gPY" secondAttribute="width" id="srZ-rI-rGm"/>
+                            <constraint firstItem="cgd-bs-4HI" firstAttribute="centerY" secondItem="8bC-Xf-vdC" secondAttribute="centerY" id="xcG-PY-YHI"/>
+                            <constraint firstItem="oTg-H9-gQC" firstAttribute="leading" secondItem="G0L-wd-8Aq" secondAttribute="trailing" id="xwH-cn-Juq"/>
+                            <constraint firstAttribute="leadingMargin" secondItem="Iuv-eS-k0D" secondAttribute="leading" id="yCq-mA-b6a"/>
+                            <constraint firstItem="Iuv-eS-k0D" firstAttribute="centerY" secondItem="8bC-Xf-vdC" secondAttribute="centerY" id="yMx-hA-iLv"/>
+                            <constraint firstItem="UhP-yh-bb1" firstAttribute="width" secondItem="oTg-H9-gQC" secondAttribute="width" id="yrG-Vf-FzJ"/>
+                            <constraint firstItem="wfy-db-euE" firstAttribute="top" secondItem="UhP-yh-bb1" secondAttribute="bottom" constant="75" id="zEK-Jj-fdN"/>
+                        </constraints>
+                        <variation key="default">
+                            <mask key="constraints">
+                                <exclude reference="sUe-bM-36N"/>
+                                <exclude reference="JQE-kC-gU5"/>
+                                <exclude reference="7tz-QI-2oI"/>
+                                <exclude reference="8U0-N0-OPd"/>
+                                <exclude reference="zEK-Jj-fdN"/>
+                            </mask>
+                        </variation>
+                    </view>
+                    <connections>
+                        <outlet property="delaySlider" destination="dJH-F0-gPY" id="kiQ-21-35j"/>
+                        <outlet property="depthSlider" destination="G0L-wd-8Aq" id="LeG-n3-S0b"/>
+                        <outlet property="feedbackSlider" destination="oTg-H9-gQC" id="ZZW-sp-WqM"/>
+                        <outlet property="mixSlider" destination="UhP-yh-bb1" id="FAV-kp-5rM"/>
+                        <outlet property="rateSlider" destination="cgd-bs-4HI" id="PfL-i7-zeH"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="dkx-z0-nzr" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="239" y="196"/>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="Blamsoft.png" width="2644" height="340"/>
+        <image name="ZeroChorusLogo.png" width="1664" height="150"/>
+    </resources>
+</document>
