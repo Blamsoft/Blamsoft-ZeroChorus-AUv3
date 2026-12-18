@@ -110,9 +110,9 @@ IOS_DISTRIBUTION_CERT_ID = "3YV6Y99BS6"
 IOS_ASC_APP_ID = "1056863629"
 
 
-def bundle_resource_id(identifier):
+def bundle_resource_id(identifier, platform=None):
     status, raw = request(
-        "GET", "/v1/bundleIds?filter[identifier]=%s&limit=1" % identifier
+        "GET", "/v1/bundleIds?filter[identifier]=%s&limit=200" % urllib.parse.quote(identifier)
     )
     if status == 403:
         return 403, None
@@ -120,10 +120,15 @@ def bundle_resource_id(identifier):
         sys.stderr.write("bundle id lookup failed for %s: HTTP %s\n" % (identifier, status))
         return status, None
     items = json.loads(raw.decode()).get("data") or []
-    if not items:
-        sys.stderr.write("bundle id %s was not found\n" % identifier)
-        return 404, None
-    return 200, items[0]["id"]
+    for item in items:
+        attrs = item.get("attributes") or {}
+        if attrs.get("identifier") != identifier:
+            continue
+        if platform and attrs.get("platform") != platform:
+            continue
+        return 200, item["id"]
+    sys.stderr.write("bundle id %s was not found\n" % identifier)
+    return 404, None
 
 
 def profile_body(name, bundle_id, cert_id):
@@ -240,7 +245,7 @@ def refresh_ios_profiles(out_dir):
 
 
 def ensure_bundle_id(identifier, name, platform):
-    status, bid = bundle_resource_id(identifier)
+    status, bid = bundle_resource_id(identifier, platform)
     if status == 200:
         return 200, bid
     if status == 403:
@@ -265,7 +270,7 @@ def ensure_bundle_id(identifier, name, platform):
         sys.stderr.write("bundle id create forbidden for %s: HTTP 403\n" % identifier)
         return 403, None
     if status == 409:
-        status, bid = bundle_resource_id(identifier)
+        status, bid = bundle_resource_id(identifier, platform)
         return status, bid
     if status not in (200, 201):
         sys.stderr.write("bundle id create failed for %s: HTTP %s\n" % (identifier, status))
@@ -375,6 +380,9 @@ def refresh_mac_profiles(out_dir):
             return 3
         if bid is None:
             return 1
+        deleted = delete_profile_named(name)
+        if deleted != 0:
+            return deleted
         status, raw = request("POST", "/v1/profiles", mac_profile_body(name, bid, cert_id))
         if status == 409:
             deleted = delete_profile_named(name)

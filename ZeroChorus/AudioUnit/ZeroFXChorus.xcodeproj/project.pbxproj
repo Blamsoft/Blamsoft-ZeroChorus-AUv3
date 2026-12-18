@@ -1013,6 +1013,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.blamsoft.ZeroChorus;
 				PRODUCT_NAME = ZeroFXChorusApp;
 				PROVISIONING_PROFILE = "";
+				PROVISIONING_PROFILE_SPECIFIER = "Zero Chorus App Store";
 				SDKROOT = iphoneos;
 				SWIFT_SWIFT3_OBJC_INFERENCE = Default;
 				SWIFT_VERSION = 5.0;
@@ -1242,6 +1243,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.blamsoft.ZeroChorus.AppExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE = "";
+				PROVISIONING_PROFILE_SPECIFIER = "Zero Chorus Extension App Store";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_SWIFT3_OBJC_INFERENCE = Default;
