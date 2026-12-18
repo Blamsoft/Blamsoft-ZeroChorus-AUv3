@@ -46,7 +46,10 @@ But you can still force a reinterpret cast to a different type.
 float4x32 new_vec = float_vec + *(float4x32*)&int_vec;
 
 ***************************************************************************/
-#if (defined(__llvm__))
+// Clang defines __llvm__. GCC has the same vector_size extension but does not
+// define __llvm__, and the host-free kernel tests compile this DSP with g++.
+// MSVC keeps the struct implementation below.
+#if defined(__llvm__) || (defined(__GNUC__) && !defined(_MSC_VER))
 #define BLAM_SIMD 1
 typedef TJBox_Float32 float4x32 __attribute__((__vector_size__(16)));
 typedef TJBox_Int32 int4x32 __attribute__((__vector_size__(16)));

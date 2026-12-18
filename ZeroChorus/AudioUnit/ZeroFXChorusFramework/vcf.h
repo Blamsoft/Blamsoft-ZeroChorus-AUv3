@@ -214,6 +214,9 @@ public:
 public:
 	pirkle_pole_lp_t(void) : s_n(0.0) {
 	}
+	void reset(void) {
+		s_n = 0.0f;
+	}
 	inline TJBox_Float32 tick(TJBox_Float32 alpha, TJBox_Float32 input) {
 		TJBox_Float32 sum_l = input - s_n;
 		TJBox_Float32 v_n = alpha*sum_l;
@@ -384,9 +387,27 @@ public:
 	TJBox_Float32 decimation(TJBox_Float32 amount, TJBox_Float32 input);
 	float4x32 decimation_simd(TJBox_Float32 amount, float4x32 input);
 	void reset(void) {
+		// lp_1, the path Zero Chorus actually runs, uses the scalar pole.
+		// The previous reset only cleared the unused SIMD poles.
+		p_pole_1->reset();
+		p_pole_2->reset();
+		p_pole_3->reset();
+		p_pole_4->reset();
 		p_pole_simd_1->reset();
 		p_pole_simd_2->reset();
 		p_pole_simd_3->reset();
 		p_pole_simd_4->reset();
+		freq_prev = -1;
+		system_sample_rate_prev = 0;
+		alpha = 0.0f;
+		g = 0.0f;
+	}
+	TJBox_Float32 stateEnergy(void) const {
+		TJBox_Float32 energy = 0.0f;
+		TJBox_Float32 poles[4] = { p_pole_1->s_n, p_pole_2->s_n, p_pole_3->s_n, p_pole_4->s_n };
+		for (int i = 0; i < 4; i++) {
+			energy += poles[i] < 0.0f ? -poles[i] : poles[i];
+		}
+		return energy;
 	}
 };

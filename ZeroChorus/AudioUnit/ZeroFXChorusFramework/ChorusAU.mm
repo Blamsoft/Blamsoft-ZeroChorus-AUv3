@@ -22,11 +22,18 @@
 @end
 
 
+static NSString * const kZCParametersKey = @"zc.parameters";
+static NSString * const kZCPresetKey = @"zc.presetNumber";
+static NSString * const kZCVersionKey = @"zc.version";
+
 @implementation AUv3Chorus {
 	// C++ members need to be ivars; they would be copied on access if they were properties.
     ChorusDSPKernel _kernel;
 
     BufferedInputBus _inputBus;
+    NSArray<AUAudioUnitPreset *> *_factoryPresets;
+    AUAudioUnitPreset *_currentPreset;
+    BOOL _restoringState;
 }
 @synthesize parameterTree = _parameterTree;
 
@@ -148,17 +155,175 @@
 	};
 
 	self.maximumFramesToRender = 512;
+    _kernel.maximumFramesToRender = self.maximumFramesToRender;
 	
 	return self;
 }
 
-#pragma mark - AUAudioUnit Overrides
+// Parameter-tree restore reads values through implementorValueProvider, which
+// returns the kernel. On a fresh load the kernel still has the factory
+// defaults, so writing those values back erases the document GarageBand just
+// restored. Snapshots below are the kernel goals captured at save time, and
+// restore writes them with setValue: (the observer updates the kernel) instead
+// of reading param.value.
 
-- (void)setFullState:(NSDictionary<NSString *,id> *)fullState {
-    [super setFullState:fullState];
+- (NSDictionary<NSString *, NSNumber *> *)zc_parameterSnapshot {
+    NSMutableDictionary<NSString *, NSNumber *> *snapshot = [NSMutableDictionary dictionary];
+    for (AUParameter *param in _parameterTree.allParameters) {
+        snapshot[param.identifier] = @(_kernel.getParameter(param.address));
+    }
+    return snapshot;
+}
+
+- (void)zc_applySnapshot:(NSDictionary *)snapshot {
+    for (AUParameter *param in _parameterTree.allParameters) {
+        id value = snapshot[param.identifier];
+        if ([value isKindOfClass:[NSNumber class]]) {
+            param.value = [(NSNumber *)value floatValue];
+        }
+    }
+}
+
+- (void)zc_syncKernelFromStoredValues {
+    AUImplementorValueProvider provider = _parameterTree.implementorValueProvider;
+    _parameterTree.implementorValueProvider = nil;
     for (AUParameter *param in _parameterTree.allParameters) {
         [param setValue:param.value];
     }
+    _parameterTree.implementorValueProvider = provider;
+}
+
+- (AUAudioUnitPreset *)zc_cachedPresetNumber:(NSInteger)number {
+    for (AUAudioUnitPreset *preset in self.factoryPresets) {
+        if (preset.number == number) {
+            return preset;
+        }
+    }
+    return nil;
+}
+
+- (void)zc_applyFactoryPresetNumber:(NSInteger)number {
+    const ChorusFactoryPreset *preset = chorusFactoryPresetWithNumber((int)number);
+    if (preset == nullptr) {
+        return;
+    }
+    for (AUParameter *param in _parameterTree.allParameters) {
+        float value = 0;
+        if ([param.identifier isEqualToString:@"delay"]) value = preset->delay;
+        else if ([param.identifier isEqualToString:@"rate"]) value = preset->rate;
+        else if ([param.identifier isEqualToString:@"depth"]) value = preset->depth;
+        else if ([param.identifier isEqualToString:@"feedback"]) value = preset->feedback;
+        else if ([param.identifier isEqualToString:@"mix"]) value = preset->mix;
+        else continue;
+        param.value = value;
+    }
+    _kernel.applyFactoryPreset((int)number);
+}
+
+- (NSMutableDictionary<NSString *, id> *)zc_annotatedState:(NSDictionary<NSString *, id> *)state {
+    NSMutableDictionary<NSString *, id> *annotated = state ? [state mutableCopy] : [NSMutableDictionary dictionary];
+    annotated[kZCParametersKey] = [self zc_parameterSnapshot];
+    annotated[kZCVersionKey] = @1;
+    if (_currentPreset) {
+        annotated[kZCPresetKey] = @(_currentPreset.number);
+    } else {
+        [annotated removeObjectForKey:kZCPresetKey];
+    }
+    return annotated;
+}
+
+- (void)zc_restoreState:(NSDictionary<NSString *, id> *)fullState document:(BOOL)document {
+    if (_restoringState) {
+        if (document) {
+            [super setFullStateForDocument:fullState];
+        } else {
+            [super setFullState:fullState];
+        }
+        return;
+    }
+    _restoringState = YES;
+    id snapshot = fullState[kZCParametersKey];
+    id presetNumber = fullState[kZCPresetKey];
+    if (document) {
+        [super setFullStateForDocument:fullState];
+    } else {
+        [super setFullState:fullState];
+    }
+    if ([snapshot isKindOfClass:[NSDictionary class]]) {
+        [self zc_applySnapshot:snapshot];
+    } else {
+        // Documents saved by 1.2.0 have only the parameter-tree archive.
+        [self zc_syncKernelFromStoredValues];
+    }
+    if ([presetNumber isKindOfClass:[NSNumber class]]) {
+        _currentPreset = [self zc_cachedPresetNumber:[(NSNumber *)presetNumber integerValue]];
+    }
+    _restoringState = NO;
+}
+
+#pragma mark - AUAudioUnit Overrides
+
+- (NSDictionary<NSString *,id> *)fullState {
+    return [self zc_annotatedState:[super fullState]];
+}
+
+- (NSDictionary<NSString *,id> *)fullStateForDocument {
+    // GarageBand saves the song with this property, then restores it on reopen.
+    return [self zc_annotatedState:[super fullStateForDocument]];
+}
+
+- (void)setFullState:(NSDictionary<NSString *,id> *)fullState {
+    [self zc_restoreState:fullState document:NO];
+}
+
+- (void)setFullStateForDocument:(NSDictionary<NSString *,id> *)fullStateForDocument {
+    [self zc_restoreState:fullStateForDocument document:YES];
+}
+
+- (NSArray<AUAudioUnitPreset *> *)factoryPresets {
+    // Allocate the preset objects once. A new array on every call gives hosts
+    // a different object for the same number, and GarageBand then treats the
+    // saved preset as missing and loads the defaults.
+    if (_factoryPresets == nil) {
+        int count = 0;
+        const ChorusFactoryPreset *presets = chorusFactoryPresets(&count);
+        NSMutableArray<AUAudioUnitPreset *> *cached = [NSMutableArray arrayWithCapacity:(NSUInteger)count];
+        for (int i = 0; i < count; ++i) {
+            AUAudioUnitPreset *preset = [[AUAudioUnitPreset alloc] init];
+            preset.number = presets[i].number;
+            preset.name = [NSString stringWithUTF8String:presets[i].name];
+            [cached addObject:preset];
+        }
+        _factoryPresets = cached;
+    }
+    return _factoryPresets;
+}
+
+- (AUAudioUnitPreset *)currentPreset {
+    return _currentPreset;
+}
+
+- (void)setCurrentPreset:(AUAudioUnitPreset *)currentPreset {
+    if (currentPreset == nil) {
+        _currentPreset = nil;
+        return;
+    }
+    AUAudioUnitPreset *cached = [self zc_cachedPresetNumber:currentPreset.number];
+    if (cached == nil) {
+        return;
+    }
+    BOOL samePreset = (_currentPreset != nil && _currentPreset.number == cached.number);
+    _currentPreset = cached;
+    // State restore and a host re-selecting the preset we just restored must
+    // not stomp the parameter snapshot with the factory preset values.
+    if (_restoringState || samePreset) {
+        return;
+    }
+    [self zc_applyFactoryPresetNumber:cached.number];
+}
+
+- (BOOL)supportsUserPresets {
+    return NO;
 }
 
 - (AUAudioUnitBusArray *)inputBusses {
@@ -167,6 +332,11 @@
 
 - (AUAudioUnitBusArray *)outputBusses {
     return _outputBusArray;
+}
+
+- (NSArray<NSNumber *> *)channelCapabilities {
+    // Stereo in, stereo out. A missing right channel is copied from the left.
+    return @[@2, @2];
 }
 
 - (BOOL)allocateRenderResourcesAndReturnError:(NSError **)outError {
@@ -186,6 +356,7 @@
 	
 	_inputBus.allocateRenderResources(self.maximumFramesToRender);
 	
+	_kernel.maximumFramesToRender = self.maximumFramesToRender;
 	_kernel.init(self.outputBus.format.channelCount, self.outputBus.format.sampleRate);
 	_kernel.reset();
 	
@@ -237,6 +408,10 @@
 			 AudioBufferList            *outputData,
 			 const AURenderEvent        *realtimeEventListHead,
 			 AURenderPullInputBlock      pullInputBlock) {
+		if (frameCount > state->maximumFramesToRender) {
+			return kAudioUnitErr_TooManyFramesToProcess;
+		}
+
 		AudioUnitRenderActionFlags pullFlags = 0;
 
 		AUAudioUnitStatus err = input->pullInput(&pullFlags, timestamp, frameCount, 0, pullInputBlock);
@@ -267,5 +442,3 @@
 	};
 }
 @end
-
-
