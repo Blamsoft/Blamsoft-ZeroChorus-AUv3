@@ -65,10 +65,25 @@ def make_jwt():
     return (signing_input + b"." + b64url(der_ecdsa_to_raw(der))).decode()
 
 
+def api_error_text(raw):
+    """Short error text from an API body. Does not include credentials."""
+    try:
+        body = json.loads(raw.decode())
+    except Exception:
+        return "unreadable response"
+    parts = []
+    for err in (body.get("errors") or [])[:3]:
+        parts.append(
+            "%s %s" % (err.get("code") or err.get("status") or "", err.get("detail") or err.get("title") or "")
+        )
+    return "; ".join(p.strip() for p in parts if p.strip()) or "no error detail"
+
+
 def request(method, path, body=None, accept="application/json"):
     token = make_jwt()
     data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(API + path, data=data, method=method)
+    url = path if path.startswith("https://") else API + path
+    req = urllib.request.Request(url, data=data, method=method)
     req.add_header("Authorization", "Bearer " + token)
     req.add_header("Accept", accept)
     if data is not None:
@@ -110,24 +125,45 @@ IOS_DISTRIBUTION_CERT_ID = "3YV6Y99BS6"
 IOS_ASC_APP_ID = "1056863629"
 
 
-def bundle_resource_id(identifier, platform=None):
-    status, raw = request(
-        "GET", "/v1/bundleIds?filter[identifier]=%s&limit=200" % urllib.parse.quote(identifier)
-    )
-    if status == 403:
-        return 403, None
-    if status != 200:
-        sys.stderr.write("bundle id lookup failed for %s: HTTP %s\n" % (identifier, status))
-        return status, None
-    items = json.loads(raw.decode()).get("data") or []
-    for item in items:
-        attrs = item.get("attributes") or {}
-        if attrs.get("identifier") != identifier:
-            continue
-        if platform and attrs.get("platform") != platform:
-            continue
-        return 200, item["id"]
+def bundle_resource_id(identifier):
+    """Return the bundleIds resource id for an exact identifier.
+
+    filter[identifier] is a prefix match and limit=1, so asking for
+    com.blamsoft.ZeroChorusMac can return com.blamsoft.ZeroChorusMac.AppExtension.
+    Walk the list and compare the identifier string.
+    """
+    path = "/v1/bundleIds?limit=200"
+    seen = 0
+    nearby = []
+    while path:
+        status, raw = request("GET", path)
+        if status == 403:
+            return 403, None
+        if status != 200:
+            sys.stderr.write(
+                "bundle id lookup failed for %s: HTTP %s %s\n" % (identifier, status, api_error_text(raw))
+            )
+            return status, None
+        body = json.loads(raw.decode())
+        items = body.get("data") or []
+        seen += len(items)
+        for item in items:
+            got = (item.get("attributes") or {}).get("identifier") or ""
+            if got == identifier:
+                return 200, item["id"]
+            if got.startswith("com.blamsoft.ZeroChorus") and len(nearby) < 12:
+                platform = (item.get("attributes") or {}).get("platform") or ""
+                nearby.append("%s (%s)" % (got, platform))
+        next_link = (body.get("links") or {}).get("next") or ""
+        if next_link.startswith(API):
+            path = next_link[len(API) :]
+        else:
+            path = None
+        if seen > 2000:
+            break
     sys.stderr.write("bundle id %s was not found\n" % identifier)
+    if nearby:
+        sys.stderr.write("nearby bundle ids: %s\n" % "; ".join(nearby))
     return 404, None
 
 
@@ -245,7 +281,7 @@ def refresh_ios_profiles(out_dir):
 
 
 def ensure_bundle_id(identifier, name, platform):
-    status, bid = bundle_resource_id(identifier, platform)
+    status, bid = bundle_resource_id(identifier)
     if status == 200:
         return 200, bid
     if status == 403:
@@ -270,10 +306,15 @@ def ensure_bundle_id(identifier, name, platform):
         sys.stderr.write("bundle id create forbidden for %s: HTTP 403\n" % identifier)
         return 403, None
     if status == 409:
-        status, bid = bundle_resource_id(identifier, platform)
+        sys.stderr.write(
+            "bundle id create conflict for %s: %s\n" % (identifier, api_error_text(raw))
+        )
+        status, bid = bundle_resource_id(identifier)
         return status, bid
     if status not in (200, 201):
-        sys.stderr.write("bundle id create failed for %s: HTTP %s\n" % (identifier, status))
+        sys.stderr.write(
+            "bundle id create failed for %s: HTTP %s %s\n" % (identifier, status, api_error_text(raw))
+        )
         return status, None
     return 200, json.loads(raw.decode())["data"]["id"]
 
@@ -373,12 +414,6 @@ def refresh_mac_profiles(out_dir):
             sys.stderr.write("bundle id lookup forbidden for %s: HTTP 403\n" % identifier)
             return 3
         if status != 200 or not bid:
-            return 1
-        status = 200
-        if status == 403:
-            sys.stderr.write("profile create forbidden: HTTP 403\n")
-            return 3
-        if bid is None:
             return 1
         deleted = delete_profile_named(name)
         if deleted != 0:
