@@ -4,9 +4,13 @@ private:
 	int buffer_size;
 	int head;
 	int tail;
+	void init(int sampleCount);
 public:
 	circular_buffer_t(bool large);
+	explicit circular_buffer_t(int sampleCount);
 	~circular_buffer_t();
+	int capacity() const { return buffer_size; }
+	float energy() const;
 	inline void pushSample(TJBox_Float32 sample);
 	inline TJBox_Float32 popSample();
 	inline TJBox_Float32 readSample(int i);

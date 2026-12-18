@@ -1,0 +1,16 @@
+name: Kernel tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  dsp-kernel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install a compiler
+        run: sudo apt-get update && sudo apt-get install -y g++
+      - name: Run the host-free DSP kernel tests
+        run: bash tests/run_kernel_tests.sh

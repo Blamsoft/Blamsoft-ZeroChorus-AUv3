@@ -1,0 +1,40 @@
+name: macOS AUv3
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags:
+      - "macos-v*"
+
+# One macOS job at a time. Two queued arm64 jobs were dropped before a runner
+# picked either of them up.
+concurrency:
+  group: macos-auv3
+  cancel-in-progress: false
+
+jobs:
+  build-auval:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
+      - name: Build, auval, and DSP harness
+        run: bash scripts/macos_auval.sh
+      # Upload on the same runner. A second macos-latest job was cancelled
+      # after 15 minutes with "not acquired by Runner of type hosted".
+      # App id is MAC_ASC_APP_ID or the record for com.blamsoft.ZeroChorusMac.
+      - name: Upload Mac build to TestFlight
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/macos-v')
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          IOS_DIST_P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          MAC_INSTALLER_P12_BASE64: ${{ secrets.MAC_INSTALLER_P12_BASE64 }}
+          MAC_INSTALLER_P12_PASSWORD: ${{ secrets.MAC_INSTALLER_P12_PASSWORD }}
+          MAC_ASC_APP_ID: ${{ secrets.MAC_ASC_APP_ID }}
+        run: bash scripts/testflight_mac.sh
