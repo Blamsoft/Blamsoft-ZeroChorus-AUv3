@@ -12,6 +12,7 @@
 #import "JukeboxTypes.h"
 #import "simd.h"
 #import "chorus.h"
+#import "ChorusPresets.hpp"
 #import "DSPKernel.hpp"
 #import "ParameterRamper.hpp"
 
@@ -42,6 +43,18 @@ enum {
 
 static inline double squared(double x) {
     return x * x;
+}
+
+static inline float finiteParameter(float value, float low, float high) {
+	// std::min/std::max keep a NaN. A parameter event of NaN or Inf must not
+	// reach the delay line or the LFO.
+	if (!(value >= low)) {
+		return low;
+	}
+	if (value > high) {
+		return high;
+	}
+	return value;
 }
 
 /*
@@ -93,30 +106,41 @@ public:
 	
 	void init(int channelCount, double inSampleRate) {
 		sampleRate = float(inSampleRate);
+		if (!(sampleRate >= 1.0f)) {
+			sampleRate = 44100.0f;
+		}
 		nyquist = 0.5 * sampleRate;
 		inverseNyquist = 1.0 / nyquist;
 	}
 	
 	void reset() {
-        state->reset();
+        // Ramp goals are the parameter values. reset() must not put them back
+        // to zero or retune the smoother as if the host were still at 44100.
+        properties->chorus_delay_value = delayRamper.goal();
+        properties->chorus_rate_value = rateRamper.goal();
+        properties->chorus_depth_filtered = depthRamper.goal() / 100.0f;
+        properties->chorus_feedback_value = feedbackRamper.goal();
+        properties->chorus_mix_filtered = mixRamper.goal() / 100.0f;
+        state->reset((int)sampleRate);
+        exceededMaximumFrames = false;
 	}
 	
 	void setParameter(AUParameterAddress address, AUValue value) {
         switch (address) {
             case ChorusParamDelay:
-                delayRamper.set(clamp(value, 0.0f, 30.0f));
+                delayRamper.set(finiteParameter(value, 0.0f, 30.0f));
                 break;
             case ChorusParamRate:
-                rateRamper.set(clamp(value, 0.2f, 20.0f));
+                rateRamper.set(finiteParameter(value, 0.2f, 20.0f));
                 break;
             case ChorusParamDepth:
-                depthRamper.set(clamp(value, 0.0f, 100.0f));
+                depthRamper.set(finiteParameter(value, 0.0f, 100.0f));
                 break;
             case ChorusParamFeedback:
-                feedbackRamper.set(clamp(value, -90.0f, 90.0f));
+                feedbackRamper.set(finiteParameter(value, -90.0f, 90.0f));
                 break;
             case ChorusParamMix:
-                mixRamper.set(clamp(value, 0.0f, 100.0f));
+                mixRamper.set(finiteParameter(value, 0.0f, 100.0f));
                 break;
         }
 	}
@@ -142,19 +166,19 @@ public:
 	void startRamp(AUParameterAddress address, AUValue value, AUAudioFrameCount duration) override {
         switch (address) {
             case ChorusParamDelay:
-                delayRamper.startRamp(clamp(value, 0.0f, 30.0f), duration);
+                delayRamper.startRamp(finiteParameter(value, 0.0f, 30.0f), duration);
                 break;
             case ChorusParamRate:
-                rateRamper.startRamp(clamp(value, 0.2f, 20.0f), duration);
+                rateRamper.startRamp(finiteParameter(value, 0.2f, 20.0f), duration);
                 break;
             case ChorusParamDepth:
-                depthRamper.startRamp(clamp(value, 0.0f, 100.0f), duration);
+                depthRamper.startRamp(finiteParameter(value, 0.0f, 100.0f), duration);
                 break;
             case ChorusParamFeedback:
-                feedbackRamper.startRamp(clamp(value, -90.0f, 90.0f), duration);
+                feedbackRamper.startRamp(finiteParameter(value, -90.0f, 90.0f), duration);
                 break;
             case ChorusParamMix:
-                mixRamper.startRamp(clamp(value, 0.0f, 100.0f), duration);
+                mixRamper.startRamp(finiteParameter(value, 0.0f, 100.0f), duration);
                 break;
 		}
 	}
@@ -165,33 +189,117 @@ public:
 	}
 	
 	void process(AUAudioFrameCount frameCount, AUAudioFrameCount bufferOffset) override {
-        
-        // For each sample.
-		for (int frameIndex = 0; frameIndex < frameCount; ++frameIndex) {
+        if (!prepareRender(frameCount)) {
+            return;
+        }
+        renderRange(frameCount, bufferOffset);
+	}
+
+    void processWithEvents(AudioTimeStamp const *timestamp, AUAudioFrameCount frameCount, AURenderEvent const *events) {
+        if (!prepareRender(frameCount)) {
+            return;
+        }
+        // The base implementation splits at each parameter event. Splits are
+        // not multiples of 64, and the DSP reads one sample at a time, so an
+        // odd split must not drop, repeat, or read past the block.
+        DSPKernel::processWithEvents(timestamp, frameCount, events);
+    }
+
+    struct ParameterState {
+        float delay;
+        float rate;
+        float depth;
+        float feedback;
+        float mix;
+        int presetNumber;
+    };
+
+    ParameterState captureParameterState() const {
+        ParameterState captured;
+        captured.delay = delayRamper.goal();
+        captured.rate = rateRamper.goal();
+        captured.depth = depthRamper.goal();
+        captured.feedback = feedbackRamper.goal();
+        captured.mix = mixRamper.goal();
+        captured.presetNumber = selectedPresetNumber;
+        return captured;
+    }
+
+    void restoreParameterState(const ParameterState &captured) {
+        setParameter(ChorusParamDelay, captured.delay);
+        setParameter(ChorusParamRate, captured.rate);
+        setParameter(ChorusParamDepth, captured.depth);
+        setParameter(ChorusParamFeedback, captured.feedback);
+        setParameter(ChorusParamMix, captured.mix);
+        selectedPresetNumber = captured.presetNumber;
+    }
+
+    bool applyFactoryPreset(int number) {
+        const ChorusFactoryPreset *preset = chorusFactoryPresetWithNumber(number);
+        if (!preset) {
+            return false;
+        }
+        setParameter(ChorusParamDelay, preset->delay);
+        setParameter(ChorusParamRate, preset->rate);
+        setParameter(ChorusParamDepth, preset->depth);
+        setParameter(ChorusParamFeedback, preset->feedback);
+        setParameter(ChorusParamMix, preset->mix);
+        selectedPresetNumber = number;
+        return true;
+    }
+
+private:
+    bool prepareRender(AUAudioFrameCount frameCount) {
+        if (inBufferListPtr == nullptr || outBufferListPtr == nullptr || frameCount > maximumFramesToRender) {
+            exceededMaximumFrames = true;
+            return false;
+        }
+        exceededMaximumFrames = false;
+        return true;
+    }
+
+    void renderRange(AUAudioFrameCount frameCount, AUAudioFrameCount bufferOffset) {
+        float *inL = (float *)inBufferListPtr->mBuffers[0].mData + bufferOffset;
+        float *inR = inL;
+        if (inBufferListPtr->mNumberBuffers > 1 && inBufferListPtr->mBuffers[1].mData != nullptr) {
+            inR = (float *)inBufferListPtr->mBuffers[1].mData + bufferOffset;
+        }
+        float *outL = (float *)outBufferListPtr->mBuffers[0].mData + bufferOffset;
+        float *outR = outL;
+        bool stereoOut = false;
+        if (outBufferListPtr->mNumberBuffers > 1 && outBufferListPtr->mBuffers[1].mData != nullptr) {
+            outR = (float *)outBufferListPtr->mBuffers[1].mData + bufferOffset;
+            stereoOut = true;
+        }
+
+        // One sample at a time. The 64-sample divider only refreshes the
+        // smoothed coefficients; it is not a render quanta, so a 1-sample or
+        // 7-sample block consumes exactly that many inputs.
+        for (AUAudioFrameCount frameIndex = 0; frameIndex < frameCount; ++frameIndex) {
             double delay = double(delayRamper.getStep());
             double rate = double(rateRamper.getStep());
             double depth = double(depthRamper.getStep());
             double feedback = double(feedbackRamper.getStep());
             double mix = double(mixRamper.getStep());
-            
+
             properties->chorus_delay_value = delay;
             properties->chorus_rate_value = rate;
-            properties->chorus_depth_filtered = depth/100;
+            properties->chorus_depth_filtered = depth / 100.0;
             properties->chorus_feedback_value = feedback;
-            properties->chorus_mix_filtered = mix/100;
-            
-            int frameOffset = int(frameIndex + bufferOffset);
-			
-            float samples[2] = {0.0, 0.0};
-			samples[0] = *((float*)inBufferListPtr->mBuffers[0].mData  + frameOffset);
-            samples[1] = *((float*)inBufferListPtr->mBuffers[1].mData  + frameOffset);
+            properties->chorus_mix_filtered = mix / 100.0;
+
+            float samples[2];
+            samples[0] = inL[frameIndex];
+            samples[1] = inR[frameIndex];
             state->tick(sampleRate, samples);
-            float* out_l = (float*)outBufferListPtr->mBuffers[0].mData + frameOffset;
-            float* out_r = (float*)outBufferListPtr->mBuffers[1].mData + frameOffset;
-            *out_l = samples[0];
-            *out_r = samples[1];
-		}
-	}
+            outL[frameIndex] = samples[0];
+            if (stereoOut) {
+                outR[frameIndex] = samples[1];
+            }
+        }
+    }
+
+public:
 	
     // MARK: Member Variables
 
@@ -205,15 +313,32 @@ private:
 	
 	AudioBufferList* inBufferListPtr = nullptr;
 	AudioBufferList* outBufferListPtr = nullptr;
+    bool exceededMaximumFrames = false;
+    int selectedPresetNumber = -1;
 
 public:
+    AUAudioFrameCount maximumFramesToRender = 512;
 
-	// Parameters.
-    ParameterRamper delayRamper = 0.0;
-    ParameterRamper rateRamper = 0.0;
-    ParameterRamper depthRamper = 0.0;
+	// Parameters. Factory goals match AUv3Chorus's initializer (1.2.0).
+    ParameterRamper delayRamper = 10.0;
+    ParameterRamper rateRamper = 2.0;
+    ParameterRamper depthRamper = 10.0;
     ParameterRamper feedbackRamper = 0.0;
-    ParameterRamper mixRamper = 0.0;
+    ParameterRamper mixRamper = 25.0;
+
+#ifdef KERNEL_TEST
+    int testSamplingFrequency() const { return state->samplingFrequency(); }
+    float testSampleRate() const { return sampleRate; }
+    float testDelayEnergy() const { return state->delayEnergy(); }
+    float testFilterEnergy() const { return state->filterEnergy(); }
+    float testLfoPhase() const { return state->lfoPhase(); }
+    int testSilenceCounter() const { return state->silenceCounter(); }
+    int testUpdateCounter() const { return state->updateCounter(); }
+    float testFilteredMix() const { return state->filteredMix(); }
+    float testSmootherCoeff() const { return state->smootherCoeff(); }
+    bool testCoefficientsFinite() const { return state->coefficientsFinite(); }
+    bool testExceeded() const { return exceededMaximumFrames; }
+#endif
 };
 
 #endif /* FilterDSPKernel_hpp */

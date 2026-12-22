@@ -6,7 +6,11 @@
 	Header for the embedded ZeroFXChorusFramework.
 */
 
+#if TARGET_OS_IPHONE
 @import UIKit;
+#else
+@import Foundation;
+#endif
 
 //! Project version number for ZeroFXChorusFramework.
 FOUNDATION_EXPORT double ZeroFXChorusFramework_VersionNumber;
