@@ -46,7 +46,7 @@ No proprietary SDK is needed: the project uses only Apple's iOS and macOS SDKs (
 3. Build and run the **ZeroFXChorusApp** scheme on an iOS device or simulator. The app installs the Audio Unit. Load Zero Chorus as an AUv3 plug-in in GarageBand, AUM, or the included AUv3Host.
 4. Build the **ZeroChorusMac** scheme for My Mac. It is a native macOS app (not Mac Catalyst) with bundle ID `com.blamsoft.ZeroChorusMac`. The Audio Unit extension is `com.blamsoft.ZeroChorusMac.AppExtension`. Both compile the same DSP and kernel sources as the iOS plug-in. The component type / subtype / manufacturer stays `aufx / fltr / BLAM`. The Mac window tells you to load the plug-in in GarageBand or Logic Pro.
 
-The iOS deployment target is 13.0 and the macOS deployment target is 12.0. App Store Connect rejects an upload whose minimum iOS version is below 13.
+The iOS deployment target is 15.0 and the macOS deployment target is 12.0. App Store Connect rejects an upload whose minimum iOS version is below 13.
 
 Host-free DSP tests (odd block sizes, parameter automation, reset, state round-trip, sample rates, and factory presets) run with `bash tests/run_kernel_tests.sh` on Linux or macOS.
 
