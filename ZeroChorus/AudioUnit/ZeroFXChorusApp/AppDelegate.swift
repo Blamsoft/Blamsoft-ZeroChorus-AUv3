@@ -14,3 +14,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     
 	var window: UIWindow?
 }
+
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+	var window: UIWindow?
+
+	func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+		guard scene is UIWindowScene else { return }
+		(UIApplication.shared.delegate as? AppDelegate)?.window = window
+	}
+
+	func sceneDidDisconnect(_ scene: UIScene) {
+		let appDelegate = UIApplication.shared.delegate as? AppDelegate
+		if appDelegate?.window === window {
+			appDelegate?.window = nil
+		}
+	}
+}
